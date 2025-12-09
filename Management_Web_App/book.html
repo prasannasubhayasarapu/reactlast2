@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Management System</title>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --warning: #f8961e;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+        
+        body {
+            background-color: #f5f7ff;
+            color: var(--dark);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        
+        .container {
+            display: flex;
+            max-width: 1600px;
+            width: 100%;
+            gap: 30px;
+        }
+        
+        /* Sidebar Styles */
+        .sidebar {
+            width: 320px;
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: var(--card-shadow);
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+            align-self: flex-start;
+        }
+        
+        .sidebar h2 {
+            color: var(--primary);
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eef2ff;
+            font-size: 24px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: var(--transition);
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.2);
+        }
+        
+        .form-submit {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: var(--transition);
+        }
+        
+        .form-submit:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+        }
+        
+        .form-submit:active {
+            transform: translateY(0);
+        }
+        
+        /* Main Content Styles */
+        .main-content {
+            flex: 1;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            color: var(--primary);
+        }
+        
+        .book-count {
+            background: var(--primary);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        
+        /* Book Grid */
+        .book-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            margin-top: 10px;
+        }
+        
+        .book-card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--card-shadow);
+            transition: var(--transition);
+        }
+        
+        .book-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        .book-image {
+            height: 220px;
+            width: 100%;
+            object-fit: cover;
+            background: #edf2ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            font-size: 18px;
+            font-weight: 600;
+            text-align: center;
+            padding: 10px;
+        }
+        
+        .book-info {
+            padding: 20px;
+        }
+        
+        .book-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--dark);
+        }
+        
+        .book-author {
+            color: #64748b;
+            margin-bottom: 12px;
+            font-style: italic;
+        }
+        
+        .book-price {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--success);
+            margin-bottom: 15px;
+        }
+        
+        .book-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .action-btn {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .update-btn {
+            background: #e0e7ff;
+            color: var(--primary);
+        }
+        
+        .update-btn:hover {
+            background: #c7d2fe;
+        }
+        
+        .delete-btn {
+            background: #ffe4e6;
+            color: var(--danger);
+        }
+        
+        .delete-btn:hover {
+            background: #fecdd3;
+        }
+        
+        .view-btn {
+            background: #e0f2fe;
+            color: #0ea5e9;
+        }
+        
+        .view-btn:hover {
+            background: #bae6fd;
+        }
+        
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            animation: modalAppear 0.3s ease;
+        }
+        
+        @keyframes modalAppear {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 28px;
+            font-weight: bold;
+            color: #64748b;
+            cursor: pointer;
+            background: none;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+        
+        .close-modal:hover {
+            background: #f1f5f9;
+            color: var(--danger);
+        }
+        
+        .modal-body {
+            padding: 40px 30px 30px;
+        }
+        
+        .modal-image {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            background: #edf2ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .modal-title {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: var(--dark);
+        }
+        
+        .modal-author {
+            font-size: 20px;
+            color: var(--primary);
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+        
+        .modal-price {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--success);
+            margin-bottom: 25px;
+        }
+        
+        .update-author-form {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e2e8f0;
+        }
+        
+        .update-author-form input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        
+        .update-author-form button {
+            background: var(--warning);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1100px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                position: relative;
+                top: 0;
+                margin-bottom: 30px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .book-grid {
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .book-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .book-actions {
+                flex-direction: column;
+            }
+        }
+        
+        /* Loading State */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 18px;
+            color: var(--primary);
+        }
+        
+        .no-books {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+            font-size: 18px;
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar with Add Book Form -->
+        <aside class="sidebar">
+            <h2>Add New Book</h2>
+            <form id="addBookForm">
+                <div class="form-group">
+                    <label for="title">Book Title</label>
+                    <input type="text" id="title" placeholder="Enter book title" required>
+                </div>
+                <div class="form-group">
+                    <label for="author">Author</label>
+                    <input type="text" id="author" placeholder="Enter author name" required>
+                </div>
+                <div class="form-group">
+                    <label for="price">Price ($)</label>
+                    <input type="number" id="price" placeholder="Enter price" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="imageURL">Cover Image URL</label>
+                    <input type="url" id="imageURL" placeholder="https://example.com/cover.jpg" required>
+                </div>
+                <button type="submit" class="form-submit">Add Book to Collection</button>
+            </form>
+        </aside>
+        
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <div class="header">
+                <h1>My Book Collection</h1>
+                <div class="book-count" id="bookCount">0 books</div>
+            </div>
+            
+            <div class="book-grid" id="bookGrid">
+                <!-- Books will be dynamically inserted here -->
+                <div class="loading">Loading books...</div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Book Detail Modal -->
+    <div class="modal" id="bookModal">
+        <div class="modal-content">
+            <button class="close-modal">&times;</button>
+            <div class="modal-body">
+                <div class="modal-image" id="modalImage">Book Cover</div>
+                <h2 class="modal-title" id="modalTitle">Book Title</h2>
+                <p class="modal-author" id="modalAuthor">Author Name</p>
+                <p class="modal-price" id="modalPrice">$0.00</p>
+                
+                <div class="update-author-form" id="updateAuthorForm">
+                    <input type="text" id="newAuthor" placeholder="Enter new author name">
+                    <button id="saveAuthor">Save Author</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Firebase configuration - REPLACE WITH YOUR CONFIG
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+        
+        // Initialize Firebase
+        let app;
+        let db;
+        
+        try {
+            app = firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+        } catch (error) {
+            console.error("Firebase initialization error:", error);
+            // If Firebase fails, we'll use local storage for demo purposes
+            alert("Firebase configuration error. Using local storage for demo.");
+        }
+        
+        // DOM Elements
+        const addBookForm = document.getElementById('addBookForm');
+        const bookGrid = document.getElementById('bookGrid');
+        const bookCount = document.getElementById('bookCount');
+        const bookModal = document.getElementById('bookModal');
+        const closeModal = document.querySelector('.close-modal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalAuthor = document.getElementById('modalAuthor');
+        const modalPrice = document.getElementById('modalPrice');
+        const modalImage = document.getElementById('modalImage');
+        const updateAuthorForm = document.getElementById('updateAuthorForm');
+        const newAuthorInput = document.getElementById('newAuthor');
+        const saveAuthorBtn = document.getElementById('saveAuthor');
+        
+        // Current book being viewed/edited
+        let currentBookId = null;
+        
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set up event listeners
+            addBookForm.addEventListener('submit', handleAddBook);
+            closeModal.addEventListener('click', () => bookModal.style.display = 'none');
+            saveAuthorBtn.addEventListener('click', handleUpdateAuthor);
+            
+            // Close modal when clicking outside
+            window.addEventListener('click', (e) => {
+                if (e.target === bookModal) {
+                    bookModal.style.display = 'none';
+                }
+            });
+            
+            // If Firebase is not configured, load sample books
+            if (!db) {
+                loadSampleBooks();
+            } else {
+                // Real-time listener for books
+                db.collection('books').orderBy('title').onSnapshot(snapshot => {
+                    renderBooks(snapshot.docs);
+                });
+            }
+        });
+        
+        // Handle adding a new book
+        function handleAddBook(e) {
+            e.preventDefault();
+            
+            const title = document.getElementById('title').value;
+            const author = document.getElementById('author').value;
+            const price = parseFloat(document.getElementById('price').value);
+            const imageURL = document.getElementById('imageURL').value;
+            
+            if (db) {
+                // Add to Firestore
+                db.collection('books').add({
+                    title,
+                    author,
+                    price,
+                    coverImageURL: imageURL,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                })
+                .then(() => {
+                    // Reset form
+                    addBookForm.reset();
+                })
+                .catch(error => {
+                    console.error("Error adding book: ", error);
+                    alert("Error adding book: " + error.message);
+                });
+            } else {
+                // Add to local storage (demo mode)
+                addBookToLocal(title, author, price, imageURL);
+                addBookForm.reset();
+            }
+        }
+        
+        // Handle updating author
+        function handleUpdateAuthor() {
+            const newAuthor = newAuthorInput.value.trim();
+            if (!newAuthor) return;
+            
+            if (db && currentBookId) {
+                db.collection('books').doc(currentBookId).update({
+                    author: newAuthor
+                })
+                .then(() => {
+                    updateAuthorForm.style.display = 'none';
+                    bookModal.style.display = 'none';
+                })
+                .catch(error => {
+                    console.error("Error updating author: ", error);
+                    alert("Error updating author: " + error.message);
+                });
+            } else if (!db && currentBookId) {
+                // Update in local storage
+                updateAuthorInLocal(currentBookId, newAuthor);
+                updateAuthorForm.style.display = 'none';
+                bookModal.style.display = 'none';
+            }
+        }
+        
+        // Render books from Firestore or local storage
+        function renderBooks(books) {
+            if (!books || books.length === 0) {
+                bookGrid.innerHTML = '<div class="no-books">No books in your collection yet. Add your first book!</div>';
+                bookCount.textContent = '0 books';
+                return;
+            }
+            
+            let booksHTML = '';
+            books.forEach(doc => {
+                const book = doc.data ? doc.data() : doc;
+                const bookId = doc.id || doc.bookId;
+                
+                booksHTML += `
+                    <div class="book-card" data-id="${bookId}">
+                        <div class="book-image">
+                            ${book.coverImageURL ? 
+                                `<img src="${book.coverImageURL}" alt="${book.title}" onerror="this.parentElement.innerHTML='<span>No Image Available</span>'">` : 
+                                '<span>No Cover Image</span>'
+                            }
+                        </div>
+                        <div class="book-info">
+                            <h3 class="book-title">${book.title}</h3>
+                            <p class="book-author">by ${book.author}</p>
+                            <p class="book-price">$${book.price.toFixed(2)}</p>
+                            <div class="book-actions">
+                                <button class="action-btn update-btn" data-action="update-author" data-id="${bookId}">Update Author</button>
+                                <button class="action-btn delete-btn" data-action="delete" data-id="${bookId}">Delete</button>
+                                <button class="action-btn view-btn" data-action="view-details" data-id="${bookId}">View Details</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            bookGrid.innerHTML = booksHTML;
+            bookCount.textContent = `${books.length} ${books.length === 1 ? 'book' : 'books'}`;
+            
+            // Add event listeners to action buttons
+            document.querySelectorAll('[data-action]').forEach(button => {
+                button.addEventListener('click', handleBookAction);
+            });
+        }
+        
+        // Handle book actions (update, delete, view)
+        function handleBookAction(e) {
+            const action = e.target.dataset.action;
+            const bookId = e.target.dataset.id;
+            currentBookId = bookId;
+            
+            // Find the book data
+            let book;
+            if (db) {
+                // This would normally come from Firestore
+                // For demo, we'll get it from the DOM
+                const card = document.querySelector(`[data-id="${bookId}"]`);
+                book = {
+                    title: card.querySelector('.book-title').textContent,
+                    author: card.querySelector('.book-author').textContent.replace('by ', ''),
+                    price: parseFloat(card.querySelector('.book-price').textContent.replace('$', '')),
+                    coverImageURL: card.querySelector('.book-image img')?.src || ''
+                };
+            } else {
+                // Get from local storage
+                const books = JSON.parse(localStorage.getItem('books') || '[]');
+                book = books.find(b => b.bookId === bookId);
+            }
+            
+            if (action === 'delete') {
+                if (confirm(`Are you sure you want to delete "${book.title}"?`)) {
+                    if (db) {
+                        db.collection('books').doc(bookId).delete()
+                            .catch(error => {
+                                console.error("Error deleting book: ", error);
+                                alert("Error deleting book: " + error.message);
+                            });
+                    } else {
+                        deleteBookFromLocal(bookId);
+                    }
+                }
+            } 
+            else if (action === 'view-details') {
+                // Show modal with book details
+                modalTitle.textContent = book.title;
+                modalAuthor.textContent = book.author;
+                modalPrice.textContent = `$${book.price.toFixed(2)}`;
+                
+                if (book.coverImageURL) {
+                    modalImage.innerHTML = `<img src="${book.coverImageURL}" alt="${book.title}" onerror="this.parentElement.innerHTML='<span>No Image Available</span>'">`;
+                } else {
+                    modalImage.innerHTML = '<span>No Cover Image</span>';
+                }
+                
+                bookModal.style.display = 'flex';
+                updateAuthorForm.style.display = 'none';
+            } 
+            else if (action === 'update-author') {
+                // Show modal with update form
+                modalTitle.textContent = book.title;
+                modalAuthor.textContent = book.author;
+                modalPrice.textContent = `$${book.price.toFixed(2)}`;
+                
+                if (book.coverImageURL) {
+                    modalImage.innerHTML = `<img src="${book.coverImageURL}" alt="${book.title}" onerror="this.parentElement.innerHTML='<span>No Image Available</span>'">`;
+                } else {
+                    modalImage.innerHTML = '<span>No Cover Image</span>';
+                }
+                
+                newAuthorInput.value = book.author;
+                bookModal.style.display = 'flex';
+                updateAuthorForm.style.display = 'block';
+            }
+        }
+        
+        // --- LOCAL STORAGE FUNCTIONS (for demo when Firebase isn't configured) ---
+        
+        function loadSampleBooks() {
+            const sampleBooks = [
+                {
+                    bookId: '1',
+                    title: "The Great Gatsby",
+                    author: "F. Scott Fitzgerald",
+                    price: 12.99,
+                    coverImageURL: "https://m.media-amazon.com/images/I/71FTb9X6wsL._AC_UF1000,1000_QL80_.jpg"
+                },
+                {
+                    bookId: '2',
+                    title: "To Kill a Mockingbird",
+                    author: "Harper Lee",
+                    price: 9.50,
+                    coverImageURL: "https://m.media-amazon.com/images/I/81aY1lxk+9L._AC_UF1000,1000_QL80_.jpg"
+                },
+                {
+                    bookId: '3',
+                    title: "1984",
+                    author: "George Orwell",
+                    price: 11.99,
+                    coverImageURL: "https://m.media-amazon.com/images/I/71kxa1-91JL._AC_UF1000,1000_QL80_.jpg"
+                },
+                {
+                    bookId: '4',
+                    title: "Pride and Prejudice",
+                    author: "Jane Austen",
+                    price: 8.99,
+                    coverImageURL: "https://m.media-amazon.com/images/I/71Q19U9C03L._AC_UF1000,1000_QL80_.jpg"
+                },
+                {
+                    bookId: '5',
+                    title: "The Hobbit",
+                    author: "J.R.R. Tolkien",
+                    price: 13.25,
+                    coverImageURL: "https://m.media-amazon.com/images/I/715x8MhT6wL._AC_UF1000,1000_QL80_.jpg"
+                },
+                {
+                    bookId: '6',
+                    title: "Dune",
+                    author: "Frank Herbert",
+                    price: 15.75,
+                    coverImageURL: "https://m.media-amazon.com/images/I/71zPdI0m8BL._AC_UF1000,1000_QL80_.jpg"
+                }
+            ];
+            
+            localStorage.setItem('books', JSON.stringify(sampleBooks));
+            renderBooks(sampleBooks);
+        }
+        
+        function addBookToLocal(title, author, price, imageURL) {
+            const books = JSON.parse(localStorage.getItem('books') || '[]');
+            const newBook = {
+                bookId: Date.now().toString(),
+                title,
+                author,
+                price,
+                coverImageURL: imageURL
+            };
+            
+            books.push(newBook);
+            localStorage.setItem('books', JSON.stringify(books));
+            renderBooks(books);
+        }
+        
+        function deleteBookFromLocal(bookId) {
+            let books = JSON.parse(localStorage.getItem('books') || '[]');
+            books = books.filter(book => book.bookId !== bookId);
+            localStorage.setItem('books', JSON.stringify(books));
+            renderBooks(books);
+        }
+        
+        function updateAuthorInLocal(bookId, newAuthor) {
+            let books = JSON.parse(localStorage.getItem('books') || '[]');
+            const bookIndex = books.findIndex(book => book.bookId === bookId);
+            if (bookIndex !== -1) {
+                books[bookIndex].author = newAuthor;
+                localStorage.setItem('books', JSON.stringify(books));
+                renderBooks(books);
+            }
+        }
+    </script>
+</body>
+</html>
